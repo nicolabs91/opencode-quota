@@ -10,10 +10,10 @@
   style.textContent = `
     @font-face{font-family:QuotaInter;src:url(/fonts/InterVariable.woff2) format("woff2");font-display:swap}
     html:has(#opencode-quota:not([hidden])) canvas:is([data-rune-canvas],[data-rune-cpu]){
-      height:calc(100% - 44px - env(safe-area-inset-bottom))!important;bottom:auto!important}
+      height:calc(100% - 22px - env(safe-area-inset-bottom))!important;bottom:auto!important}
     #opencode-quota{position:fixed;inset:auto 0 0;z-index:10000;background:#18191e;color:#f5f6fa;
       font:12px/1.3 QuotaInter,system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation;
-      padding:0 6px env(safe-area-inset-bottom);box-shadow:0 -1px 5px #0002}
+      padding:0 2px env(safe-area-inset-bottom);box-shadow:0 -1px #8882}
     #opencode-quota button{cursor:pointer;color:inherit;font:inherit;background:none;border:0;border-radius:6px}
     #opencode-quota button:hover{background:#ffffff0d}
     #opencode-quota .cards{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:1120px;margin:auto}
@@ -26,6 +26,13 @@
     #opencode-quota .refresh{display:block;margin:auto;padding:6px 12px;color:#99cfef}
     @media(max-width:740px){#opencode-quota .card{display:grid;grid-template-columns:1fr 1fr;gap:0 9px;padding:0 4px}
       #opencode-quota .caption{grid-column:span 2;font-size:11px}#opencode-quota .reset{display:none}}
+    #opencode-quota.compact .cards{display:flex;justify-content:center;gap:12px}
+    #opencode-quota.compact .card{display:flex;height:22px;gap:7px;padding:0 4px;font-size:11px}
+    #opencode-quota.compact .meter{flex:none;gap:3px;background:none;padding:0}
+    #opencode-quota.compact small{font-size:10px}
+    #opencode-quota.compact .reset{display:none}
+    @media(max-width:370px){#opencode-quota.compact .cards{gap:4px}
+      #opencode-quota.compact .card{gap:4px;padding:0;font-size:10px}}
     @media(prefers-color-scheme:light){#opencode-quota{background:#f3f5f9;color:#182130}
       #opencode-quota small{color:#525d70}#opencode-quota .meter{background-color:transparent;
       background-image:linear-gradient(to right,var(--ink) var(--pct),#d8dfe8 0)}
@@ -60,7 +67,7 @@
         render()
         bar.querySelectorAll(".card")[id==="openai"?0:1].focus()
       }
-      add(card,"b","caption",name + (fault ? " · ⚠ " + fault : " · over"))
+      add(card,"b","caption",name + (expanded ? (fault ? " · ! " + fault : " · over") : fault ? " !" : ""))
       const detail = add(details,"div","detail")
       const times = []
       for (const [key,label] of [["five_hour","5u"],["week","Week"]]) {
@@ -73,7 +80,7 @@
         meter.style.setProperty("--ink",(light ? ["#60677a","#bc2637","#965200","#077254"] :
           ["#b9bfce","#ff8792","#ffca70","#68dfb9"])[index])
         meter.style.setProperty("--pct",(valid ? n : 0)+"%")
-        add(meter,"small","",label)
+        add(meter,"small","",!expanded && key==="week" ? "7d" : label)
         add(meter,"strong","",valid ? (fault?"~":"")+(n>0 && n<1?"<1":Math.floor(n))+"%" : "—")
         const time = !Number.isFinite(at) ? "geen resettijd" : at<=Date.now() ? "reset controleren" : fmt.format(at)
         add(detail,"div","",label+" · "+time)
@@ -84,6 +91,7 @@
       add(detail,"small","",fault || (age>0 ? age+" min geleden" : "Zojuist bijgewerkt"))
       card.title = Array.from(detail.children, line=>line.textContent).join("\n")
     }
+    bar.classList.toggle("compact",!expanded)
     bar.replaceChildren(cards)
     if (expanded) {
       bar.append(details)

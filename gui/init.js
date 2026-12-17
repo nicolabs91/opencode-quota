@@ -83,6 +83,15 @@ module.exports = plugin.defineWindow(ctx => {
       line("5u", a), line(short ? "7d" : "Week", b)
     ])
     const helper = pair[1] + " over: 5 uur " + a.label + ", week " + b.label + (fault ? " · " + fault : "")
+    if (!expanded) return ui.row({
+      h: 22, px: 3, gap: width < 380 ? 3 : 5, align: "center",
+      hover: "surface-hover", role: "button", label: helper, help: helper,
+      cursor: "pointer", onPress: view.Handler(() => { expanded = true; change.Fire() })
+    }, [
+      text(pair[1] + (fault ? " !" : ""), fault ? "status-warning" : dim, 11),
+      text("5u", dim, 10), text(a.label, a.tone, 11, "semibold"),
+      text("7d", dim, 10), text(b.label, b.tone, 11, "semibold")
+    ])
     return ui.col({
       w: "49%", gap: 5, px: short ? 6 : 12, py: 6, radius: 7,
       fill: "surface-1", hover: "surface-hover", role: "button", label: helper, help: helper,
@@ -106,6 +115,8 @@ module.exports = plugin.defineWindow(ctx => {
       const width = props.width || 390
       return view.Memo("quota", width + ":" + change.Version(), () => {
         const now = clock.Now()
+        if (!expanded) return ui.row({w:"full", h:22, justify:"center", align:"center", gap:width < 380 ? 4 : 16},
+          providers.map(pair => card(view, pair, width, now)))
         return ui.col({ w: "full", px: 6, py: 3, gap: 3, fill: "bg-base" }, [
           ui.row({ w: "full", justify: "between" }, providers.map(pair => card(view, pair, width, now))),
           expanded && ui.row({ justify: "center", gap: 12, align: "center" }, [
