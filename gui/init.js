@@ -115,7 +115,7 @@ module.exports = plugin.defineWindow(ctx => {
       const width = props.width || 390
       return view.Memo("quota", width + ":" + change.Version(), () => {
         const now = clock.Now()
-        if (!expanded) return ui.row({w:"full", h:22, justify:"center", align:"center", gap:width < 380 ? 4 : 16},
+        if (!expanded) return ui.row({w:"full", h:22, justify:"end", pr:width < 380 ? 2 : 10, align:"center", gap:width < 380 ? 4 : 16},
           providers.map(pair => card(view, pair, width, now)))
         return ui.col({ w: "full", px: 6, py: 3, gap: 3, fill: "bg-base" }, [
           ui.row({ w: "full", justify: "between" }, providers.map(pair => card(view, pair, width, now))),

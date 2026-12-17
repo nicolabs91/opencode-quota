@@ -26,7 +26,8 @@
     #opencode-quota .refresh{display:block;margin:auto;padding:6px 12px;color:#99cfef}
     @media(max-width:740px){#opencode-quota .card{display:grid;grid-template-columns:1fr 1fr;gap:0 9px;padding:0 4px}
       #opencode-quota .caption{grid-column:span 2;font-size:11px}#opencode-quota .reset{display:none}}
-    #opencode-quota.compact .cards{display:flex;justify-content:center;gap:12px}
+    #opencode-quota.compact .cards{display:flex;justify-content:flex-end;max-width:none;gap:12px;
+      padding-right:max(env(safe-area-inset-right),clamp(0px,2vw - 7px,10px))}
     #opencode-quota.compact .card{display:flex;height:22px;gap:7px;padding:0 4px;font-size:11px}
     #opencode-quota.compact .meter{flex:none;gap:3px;background:none;padding:0}
     #opencode-quota.compact small{font-size:10px}
