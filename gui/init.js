@@ -34,11 +34,12 @@ module.exports = plugin.defineWindow(ctx => {
   const server = ctx.GetService("Server")
   const clock = ctx.GetService("System")
   const change = ctx.CreateSignal()
-  let data = [], offline = false, busy = false, expanded = false, last = 0
+  const popup = ctx.GetService("Popover")
+  let data = [], offline = false, busy = false, last = 0
 
   async function load(manual) {
     const now = clock.Now()
-    if (busy || (last && now - last < (manual ? 10000 : 55000))) return
+    if (busy || (!manual && last && now - last < 55000)) return
     last = now
     busy = true
     change.Fire()
@@ -58,73 +59,70 @@ module.exports = plugin.defineWindow(ctx => {
     }
   }
 
-  function card(view, pair, width, now) {
+  function card(view, pair, width, now, details) {
     const p = data.find(x => x.providerId === pair[0])
     const age = p && p.okAtMs ? Math.max(0, Math.floor((now - p.okAtMs) / 60000)) : null
     const fault = offline ? "Geen verbinding" : p && p.error ?
       (p.error.code === "login_expired" ? "Opnieuw inloggen" : "Niet bijgewerkt") :
       !p ? (busy ? "Ophalen…" : "Niet gekoppeld") : age === null || age >= 12 ? "Verouderd" : ""
-    const short = width < 670
     const a = meter(p, "five_hour", !!fault, now)
     const b = meter(p, "week", !!fault, now)
-    const line = (name, m) => ui.col({ grow: 1, gap: 3 }, [
-      ui.row({ gap: 4, align: "center", justify: "between" }, [
-        text(name, dim, 11), text(m.label, m.tone, 12, "semibold")
+    const line = (name, m) => ui.col({ w: "full", gap: 3 }, [
+      ui.row({ w:"full", align: "center", justify: "between" }, [
+        ui.row({gap:8,align:"center"},[text(name, dim, 11), text(m.label, m.tone, 12, "semibold")]),
+        text(resetTime(m.reset,clock,now),dim,11)
       ]),
       ui.row({ w: "full", h: 3, radius: 2, fill: "surface-3", clip: true }, [
         m.pct > 0 && ui.box({ w: Math.max(1, Math.round(m.pct)) + "%", h: 3, radius: 2, fill: m.tone })
       ])
     ])
-    const caption = ui.row({ align: "center", gap: 5 }, [
-      text(pair[1], "text-strong", 12, "semibold"),
-      fault && text("!", "status-warning", 12, "bold")
-    ])
-    const values = ui.row({ gap: short ? 9 : 16, grow: 1, align: "center" }, [
-      line("5u", a), line(short ? "7d" : "Week", b)
-    ])
     const helper = pair[1] + " over: 5 uur " + a.label + ", week " + b.label + (fault ? " · " + fault : "")
-    if (!expanded) return ui.row({
+    if (!details) return ui.row({
+      key:pair[0],
       h: 22, px: 3, gap: width < 380 ? 3 : 5, align: "center",
       hover: "surface-hover", role: "button", label: helper, help: helper,
-      cursor: "pointer", onPress: view.Handler(() => { expanded = true; change.Fire() })
+      cursor: "pointer", onPress: view.Handler(() => popup.Toggle({
+        id:"details", anchorKey:"quota-anchor", triggerKey:pair[0], side:"top", align:"end", gap:6
+      }))
     }, [
       text(pair[1] + (fault ? " !" : ""), fault ? "status-warning" : dim, 11),
       text("5u", dim, 10), text(a.label, a.tone, 11, "semibold"),
       text("7d", dim, 10), text(b.label, b.tone, 11, "semibold")
     ])
-    return ui.col({
-      w: "49%", gap: 5, px: short ? 6 : 12, py: 6, radius: 7,
-      fill: "surface-1", hover: "surface-hover", role: "button", label: helper, help: helper,
-      cursor: "pointer", onPress: view.Handler(() => { expanded = !expanded; change.Fire() })
-    }, [
-      short ? ui.row({ justify: "between", align: "center" }, [caption, text("over", dim, 10)]) : null,
-      short ? values : ui.row({ align: "center", gap: 16 }, [
-        caption, values, text("over", dim, 11),
-        width >= 980 && text(fault || ("Reset  " + resetTime(a.reset, clock, now)), fault ? "status-warning" : dim, 11)
+    return ui.col({w:"full",gap:6},[
+      ui.row({w:"full",align:"center",justify:"between"},[
+        text(pair[1],"text-strong",12,"semibold"),
+        text(fault || (age === 0 ? "Zojuist bijgewerkt" : age + " min geleden"), fault ? "status-warning" : dim, 10)
       ]),
-      expanded && ui.col({ gap: 3, pt: 4 }, [
-        text("5u   " + resetTime(a.reset, clock, now), dim, 11),
-        text("7d   " + resetTime(b.reset, clock, now), dim, 11),
-        text(fault || (age === 0 ? "Zojuist bijgewerkt" : age + " min geleden"), fault ? "status-warning" : dim, 11)
-      ])
+      line("5 uur",a),line("Week",b)
     ])
   }
+  ctx.AddPopover({
+    id:"details",width:244,
+    render(view) {
+      return view.Memo("details",String(change.Version()),()=>ui.col({
+        w:"full",h:244,pad:12,justify:"between"
+      },[
+        ui.row({w:"full",align:"center",justify:"between"},[
+          text("Resterend quota","text-strong",12,"semibold"),
+          ui.row({gap:2},[
+            ui.button({text:"↻",variant:"ghost",size:"small",label:"Vernieuwen",help:"Vernieuwen",
+              loading:busy,onPress:view.Handler(()=>task.spawn(()=>load(true)))}),
+            ui.button({text:"×",variant:"ghost",size:"small",label:"Sluiten",onPress:view.Handler(()=>popup.Close())})
+          ])
+        ]),
+        ...providers.map(pair=>card(view,pair,244,clock.Now(),true))
+      ]))
+    }
+  })
   ctx.AddSlot({
     id: "quotabalk", at: "window.bottom",
     render(view, props) {
       const width = props.width || 390
       return view.Memo("quota", width + ":" + change.Version(), () => {
         const now = clock.Now()
-        if (!expanded) return ui.row({w:"full", h:22, justify:"end", pr:width < 380 ? 2 : 10, align:"center", gap:width < 380 ? 4 : 16},
+        return ui.row({key:"quota-anchor",w:"full", h:22, justify:"end", pr:width < 380 ? 2 : 10, align:"center", gap:width < 380 ? 4 : 16},
           providers.map(pair => card(view, pair, width, now)))
-        return ui.col({ w: "full", px: 6, py: 3, gap: 3, fill: "bg-base" }, [
-          ui.row({ w: "full", justify: "between" }, providers.map(pair => card(view, pair, width, now))),
-          expanded && ui.row({ justify: "center", gap: 12, align: "center" }, [
-            text("Reset in lokale tijd", dim, 11),
-            ui.button({ text: busy ? "Vernieuwen…" : "Nu vernieuwen", size: "small",
-              onPress: view.Handler(() => task.spawn(() => load(true))) })
-          ])
-        ])
       })
     }
   })

@@ -16,27 +16,33 @@
       padding:0 2px env(safe-area-inset-bottom);box-shadow:0 -1px #8882}
     #opencode-quota button{cursor:pointer;color:inherit;font:inherit;background:none;border:0;border-radius:6px}
     #opencode-quota button:hover{background:#ffffff0d}
-    #opencode-quota .cards{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:1120px;margin:auto}
-    #opencode-quota .card{height:44px;display:flex;align-items:center;text-align:left;gap:14px;padding:0 10px}
+    #opencode-quota .panel{position:absolute;bottom:calc(100% + 6px);right:calc(8px + env(safe-area-inset-right));
+      width:min(244px,100vw - 16px);height:244px;max-height:calc(100dvh - 40px - env(safe-area-inset-bottom));
+      overflow:auto;box-sizing:border-box;background:#212329;border:1px solid #8883;border-radius:13px;
+      box-shadow:0 6px 26px #0002,0 1px 5px #0001;padding:9px 13px;
+      display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+    #opencode-quota .heading{display:flex;justify-content:space-between;align-items:center}
+    #opencode-quota .heading button{font-size:18px;width:28px;height:28px;display:grid;place-items:center}
+    #opencode-quota .refresh{margin-left:auto}
+    #opencode-quota .refresh:disabled svg{animation:quota-spin 1s linear infinite}
+    @keyframes quota-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#opencode-quota .refresh:disabled svg{animation:none;opacity:.5}}
+    #opencode-quota .detail{display:grid;gap:6px;border-top:1px solid #8883;padding-top:7px}
+    #opencode-quota .track{display:grid;grid-template-columns:43px 40px auto;align-items:center;
+      background:linear-gradient(to right,var(--ink) var(--pct),var(--track,#41444e) 0) bottom/100% 3px no-repeat;
+      padding-bottom:5px}
+    #opencode-quota .track small{text-align:right}
     #opencode-quota small{font-size:11px;color:#b9bfce}
-    #opencode-quota .meter{flex:1;background:linear-gradient(to right,var(--ink) var(--pct),#41444e 0)
-      bottom/100% 3px no-repeat;display:flex;justify-content:space-between;align-items:center;padding-bottom:5px}
+    #opencode-quota .meter{display:flex;align-items:center;gap:3px}
     #opencode-quota strong{color:var(--ink)}
-    #opencode-quota .detail{padding:7px;line-height:1.6}
-    #opencode-quota .refresh{display:block;margin:auto;padding:6px 12px;color:#99cfef}
-    @media(max-width:740px){#opencode-quota .card{display:grid;grid-template-columns:1fr 1fr;gap:0 9px;padding:0 4px}
-      #opencode-quota .caption{grid-column:span 2;font-size:11px}#opencode-quota .reset{display:none}}
-    #opencode-quota.compact .cards{display:flex;justify-content:flex-end;max-width:none;gap:12px;
+    #opencode-quota .cards{display:flex;justify-content:flex-end;gap:12px;
       padding-right:max(env(safe-area-inset-right),clamp(0px,2vw - 7px,10px))}
-    #opencode-quota.compact .card{display:flex;height:22px;gap:7px;padding:0 4px;font-size:11px}
-    #opencode-quota.compact .meter{flex:none;gap:3px;background:none;padding:0}
-    #opencode-quota.compact small{font-size:10px}
-    #opencode-quota.compact .reset{display:none}
-    @media(max-width:370px){#opencode-quota.compact .cards{gap:4px}
-      #opencode-quota.compact .card{gap:4px;padding:0;font-size:10px}}
+    #opencode-quota .card{display:flex;align-items:center;height:22px;gap:7px;padding:0 4px;font-size:11px}
+    #opencode-quota .card small{font-size:10px}
+    @media(max-width:370px){#opencode-quota .cards{gap:4px}
+      #opencode-quota .card{gap:4px;padding:0;font-size:10px}}
     @media(prefers-color-scheme:light){#opencode-quota{background:#f3f5f9;color:#182130}
-      #opencode-quota small{color:#525d70}#opencode-quota .meter{background-color:transparent;
-      background-image:linear-gradient(to right,var(--ink) var(--pct),#d8dfe8 0)}
+      #opencode-quota small{color:#525d70}#opencode-quota .panel{background:#fff;--track:#d8dfe8}
       #opencode-quota .refresh{color:#155a89}#opencode-quota button:hover{background:#0001}}
   `
   document.head.append(style)
@@ -55,7 +61,32 @@
     const light = matchMedia("(prefers-color-scheme:light)").matches
     const cards = document.createElement("div")
     cards.className = "cards"
-    const details = cards.cloneNode()
+    const details = document.createElement("section")
+    details.className = "panel"
+    details.setAttribute("aria-label","Resterend quota")
+    const head = add(details,"div","heading")
+    add(head,"b","","Resterend quota")
+    const refresh = add(head,"button","refresh")
+    refresh.title = "Vernieuwen"
+    refresh.setAttribute("aria-label",busy?"Bezig met vernieuwen":"Vernieuwen")
+    refresh.disabled = busy
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg")
+    svg.setAttribute("viewBox","0 0 24 24")
+    svg.setAttribute("width","16")
+    svg.setAttribute("height","16")
+    const path = document.createElementNS(svg.namespaceURI,"path")
+    path.setAttribute("d","M20 10a8.3 8.3 0 1 0 0 5 M20 4v6h-6")
+    path.setAttribute("fill","none")
+    path.setAttribute("stroke","currentColor")
+    path.setAttribute("stroke-width","2")
+    path.setAttribute("stroke-linecap","round")
+    path.setAttribute("stroke-linejoin","round")
+    svg.append(path)
+    refresh.append(svg)
+    refresh.onclick = () => load(true)
+    const close = add(head,"button","","×")
+    close.setAttribute("aria-label","Sluiten")
+    close.onclick = dismiss
     for (const [id,name] of [["openai","OpenAI"],["anthropic","Claude"]]) {
       const p = providers.find(p => p.providerId === id)
       const age = Math.floor((Date.now() - p?.okAtMs)/60000)
@@ -68,9 +99,11 @@
         render()
         bar.querySelectorAll(".card")[id==="openai"?0:1].focus()
       }
-      add(card,"b","caption",name + (expanded ? (fault ? " · ! " + fault : " · over") : fault ? " !" : ""))
+      add(card,"b","caption",name + (fault ? " !" : ""))
       const detail = add(details,"div","detail")
-      const times = []
+      const heading = add(detail,"div","heading")
+      add(heading,"b","",name)
+      add(heading,"small","",fault || (age>0 ? age+" min geleden" : "Zojuist bijgewerkt"))
       for (const [key,label] of [["five_hour","5u"],["week","Week"]]) {
         const row = p?.rows?.find(r => r.window === key)
         const n = row?.percentRemaining
@@ -81,30 +114,32 @@
         meter.style.setProperty("--ink",(light ? ["#60677a","#bc2637","#965200","#077254"] :
           ["#b9bfce","#ff8792","#ffca70","#68dfb9"])[index])
         meter.style.setProperty("--pct",(valid ? n : 0)+"%")
-        add(meter,"small","",!expanded && key==="week" ? "7d" : label)
+        add(meter,"small","",key==="week" ? "7d" : label)
         add(meter,"strong","",valid ? (fault?"~":"")+(n>0 && n<1?"<1":Math.floor(n))+"%" : "—")
-        const time = !Number.isFinite(at) ? "geen resettijd" : at<=Date.now() ? "reset controleren" : fmt.format(at)
-        add(detail,"div","",label+" · "+time)
-        if (at>Date.now()) times.push({at,label,time,n})
+        const time = !Number.isFinite(at) ? "Geen resettijd" : at<=Date.now() ? "Reset controleren" : "Reset "+fmt.format(at)
+        const track = add(detail,"div","track")
+        track.style.cssText = meter.style.cssText
+        add(track,"span","",key==="week" ? "Week" : "5 uur")
+        track.append(meter.lastChild.cloneNode(true))
+        add(track,"small","",time)
       }
-      const next = times.find(t=>t.n===0) || times[0]
-      add(card,"small","reset",next ? next.label+" ↻ "+next.time : "")
-      add(detail,"small","",fault || (age>0 ? age+" min geleden" : "Zojuist bijgewerkt"))
-      card.title = Array.from(detail.children, line=>line.textContent).join("\n")
+      card.title = "Toon of verberg resterend quota en resettijden"
     }
-    bar.classList.toggle("compact",!expanded)
     bar.replaceChildren(cards)
-    if (expanded) {
-      bar.append(details)
-      const button = add(bar,"button","refresh",busy?"Vernieuwen…":"Nu vernieuwen")
-      button.onclick = () => load(true)
-    }
+    if (expanded) bar.append(details)
     bar.hidden = false
   }
+  function dismiss() {
+    if (!expanded) return
+    expanded=false
+    if (!bar.hidden) render()
+  }
+  document.addEventListener("pointerdown",e=>{if (!bar.contains(e.target)) dismiss()},true)
+  document.addEventListener("keydown",e=>{if (e.key==="Escape") dismiss()},true)
   async function load(manual=false) {
     const token = readStoredToken(location.origin)
     if (!token) { bar.hidden=true; providers=[]; last=0; return }
-    if (busy || document.hidden || Date.now()-last < (manual?10000:55000)) return
+    if (busy || document.hidden || (!manual && Date.now()-last < 55000)) return
     last=Date.now()
     busy=true
     if (!bar.hidden) render()
