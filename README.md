@@ -1,4 +1,4 @@
-# OpenCode Quota
+# OpenCode Quota 0.1
 
 See how much of your OpenAI and Claude subscription is left without typing a command.
 The 22 px strip stays at the bottom right. Click either provider to open a 244 × 244
@@ -18,7 +18,7 @@ works independently of `@slkiser/opencode-quota`.
 
 ```json
 {
-  "plugins": ["github:nicolabs91/opencode-quota#v2.0.0"]
+  "plugins": ["github:nicolabs91/opencode-quota#v0.1.0"]
 }
 ```
 
@@ -94,7 +94,7 @@ tailscale serve --https=443 --set-path=/boot.js off
 Pinned GitHub installs stay on the specified release. For optional automatic
 updates of a dedicated clone, verify `docs/allowed_signers` independently, copy
 it to `~/.config/opencode-quota-v2/allowed_signers`, and schedule `python3 update.py`
-as the owner during idle periods. It checks SSH-signed stable v2 release tags,
+as the owner during idle periods. It checks SSH-signed stable 0.x release tags,
 requires a clean fast-forward and records `refs/quota/previous` before updating.
 Review changes to the adapter separately; restart its Python service when needed.
 

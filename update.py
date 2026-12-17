@@ -16,8 +16,8 @@ def git(*args):
 
 
 def version(tag):
-    if not re.fullmatch(r"v2\.\d+\.\d+", tag):
-        raise ValueError("Only stable v2 tags are supported")
+    if not re.fullmatch(r"v0\.\d+\.\d+", tag):
+        raise ValueError("Only stable 0.x tags are supported")
     return tuple(map(int, tag[1:].split(".")))
 
 
