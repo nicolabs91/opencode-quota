@@ -34,7 +34,11 @@ module.exports = plugin.defineWindow(ctx => {
   const server = ctx.GetService("Server")
   const clock = ctx.GetService("System")
   const change = ctx.CreateSignal()
-  const popup = ctx.GetService("Popover")
+  let expanded = false
+  function toggleDetails() {
+    expanded = !expanded
+    change.Fire()
+  }
   let data = [], offline = false, busy = false, last = 0
 
   async function load(manual) {
@@ -81,9 +85,7 @@ module.exports = plugin.defineWindow(ctx => {
       key:pair[0],
       h: 22, px: 3, gap: width < 380 ? 3 : 5, align: "center",
       hover: "surface-hover", role: "button", label: helper, help: helper,
-      cursor: "pointer", onPress: view.Handler(() => popup.Toggle({
-        id:"details", anchorKey:"quota-anchor", triggerKey:pair[0], side:"top", align:"end", gap:6
-      }))
+      cursor: "pointer", onPress: view.Handler(toggleDetails)
     }, [
       text(pair[1] + (fault ? " !" : ""), fault ? "status-warning" : dim, 11),
       text("5u", dim, 10), text(a.label, a.tone, 11, "semibold"),
@@ -97,21 +99,23 @@ module.exports = plugin.defineWindow(ctx => {
       line("5 uur",a),line("Week",b)
     ])
   }
-  ctx.AddPopover({
-    id:"details",width:244,
+  ctx.AddSlot({
+    id:"details",at:"window.overlay",
     render(view) {
-      return view.Memo("details",String(change.Version()),()=>ui.col({
-        w:"full",h:244,pad:12,justify:"between"
+      return view.Memo("details",String(change.Version()),()=> !expanded ? null : ui.col({
+        key:"quota-details",pin:{right:8,bottom:28},w:244,h:244,pad:12,justify:"between",
+        fill:"surface-1",radius:12,shadow:"floating",role:"group",label:"Resterend quota"
       },[
         ui.row({w:"full",align:"center",justify:"between"},[
           text("Resterend quota","text-strong",12,"semibold"),
           ui.row({gap:2},[
             ui.button({text:"↻",variant:"ghost",size:"small",label:"Vernieuwen",help:"Vernieuwen",
               loading:busy,onPress:view.Handler(()=>task.spawn(()=>load(true)))}),
-            ui.button({text:"×",variant:"ghost",size:"small",label:"Sluiten",onPress:view.Handler(()=>popup.Close())})
+            ui.button({text:"×",variant:"ghost",size:"small",label:"Sluiten",onPress:view.Handler(toggleDetails)})
           ])
         ]),
-        ...providers.map(pair=>card(view,pair,244,clock.Now(),true))
+        card(view,providers[0],244,clock.Now(),true),
+        card(view,providers[1],244,clock.Now(),true)
       ]))
     }
   })
@@ -121,7 +125,7 @@ module.exports = plugin.defineWindow(ctx => {
       const width = props.width || 390
       return view.Memo("quota", width + ":" + change.Version(), () => {
         const now = clock.Now()
-        return ui.row({key:"quota-anchor",w:"full", h:22, justify:"end", pr:width < 380 ? 2 : 10, align:"center", gap:width < 380 ? 4 : 16},
+        return ui.row({w:"full", h:22, justify:"end", pr:width < 380 ? 2 : 10, align:"center", gap:width < 380 ? 4 : 16},
           providers.map(pair => card(view, pair, width, now)))
       })
     }
