@@ -1,0 +1,6 @@
+{
+  "name": "opencode-quota",
+  "version": "1.0.0",
+  "private": true,
+  "exports": { "./gui-experimental": "./gui/plugin.toml" }
+}
