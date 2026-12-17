@@ -28,13 +28,22 @@ test("both providers toggle a fixed detail panel and the close button dismisses 
   })
   await Promise.all(tasks)
   const view={Memo:(_,v,fn)=>fn(),Handler:fn=>fn}
-  const panel=()=>slots["window.overlay"].render(view,{})
+  const anchor=()=>slots["window.overlay"].render(view,{})
+  const panel=()=>anchor().children[0] ?? null
   const bar=()=>slots["window.bottom"].render(view,{width:1080})
   for(const provider of bar().children){
     assert.equal(panel(),null)
+    const closed=anchor().props
+    assert.equal(closed.pin.right,8)
+    assert.equal(closed.pin.bottom,28)
+    assert.equal(closed.layout,false)
+    assert.equal(closed.enter,"none")
     provider.props.onPress()
     const open=panel()
-    assert.equal(open.props.pin.right,8)
+    assert.deepEqual(anchor().props,closed)
+    assert.equal(open.props.layout,false)
+    assert.equal(open.props.enter,"none")
+    assert.equal(open.props.exit,"none")
     assert.equal(open.props.w,244)
     assert.equal(open.props.h,244)
     assert.equal(bar().props.h,22)

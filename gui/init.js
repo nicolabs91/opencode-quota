@@ -102,8 +102,13 @@ module.exports = plugin.defineWindow(ctx => {
   ctx.AddSlot({
     id:"details",at:"window.overlay",
     render(view) {
-      return view.Memo("details",String(change.Version()),()=> !expanded ? null : ui.col({
-        key:"quota-details",pin:{right:8,bottom:28},w:244,h:244,pad:12,justify:"between",
+      // Keep the anchor in place between clicks, even when the panel is closed.
+      return view.Memo("details",String(change.Version()),()=>ui.box({
+        key:"quota-anchor",pin:{right:8,bottom:28},w:244,h:244,
+        layout:false,enter:"none",exit:"none",origin:{x:1,y:1}
+      }, !expanded ? [] : [ui.col({
+        key:"quota-details",w:244,h:244,pad:12,justify:"between",
+        layout:false,enter:"none",exit:"none",origin:{x:1,y:1},
         fill:"surface-1",radius:12,shadow:"floating",role:"group",label:"Resterend quota"
       },[
         ui.row({w:"full",align:"center",justify:"between"},[
@@ -116,7 +121,7 @@ module.exports = plugin.defineWindow(ctx => {
         ]),
         card(view,providers[0],244,clock.Now(),true),
         card(view,providers[1],244,clock.Now(),true)
-      ]))
+      ])]))
     }
   })
   ctx.AddSlot({
