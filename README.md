@@ -1,8 +1,54 @@
-# OpenCode Quota 0.1
+# OpenCode Quota 0.1.0
 
 See how much of your OpenAI and Claude subscription is left without typing a command.
 The 22 px strip stays at the bottom right. Click either provider to open a 244 × 244
 panel with reset times in your time zone, a countdown and an icon-only refresh button.
+
+## Quick Install (Windows)
+
+Tested with **OpenCode Desktop 2.6.1** on Windows. Open **PowerShell** as your
+usual Windows user, paste this command and press **Enter**:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\opencode-cli.exe" plugin add "github:nicolabs91/opencode-quota#v0.1.0"
+```
+
+Open **OpenCode Desktop**. Look for **OpenAI** and **Claude** in the bottom-right
+corner. Click either name to see your remaining quota and reset times.
+
+- **OpenAI:** Sign in with your ChatGPT account in OpenCode.
+- **Claude:** Sign in with Claude Code on the same PC.
+- **Remote server:** Install the plugin on that server too. The active server
+  supplies the quota readings.
+
+<details>
+<summary>PowerShell can't find opencode-cli.exe?</summary>
+
+The command above uses the default Windows installation folder. If `opencode`
+is already on your PATH, use this shorter command instead:
+
+```powershell
+opencode plugin add "github:nicolabs91/opencode-quota#v0.1.0"
+```
+
+Otherwise, use the [manual setup](#manual-setup) below.
+</details>
+
+<details>
+<summary>Update or uninstall on Windows</summary>
+
+To uninstall, run:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\opencode-cli.exe" plugin remove "github:nicolabs91/opencode-quota#v0.1.0"
+```
+
+To switch releases, remove the installed version first, then run Quick Install
+with the tag from the [latest release](https://github.com/nicolabs91/opencode-quota/releases/latest).
+Use the tag you originally installed in the removal command.
+</details>
+
+## Preview
 
 ![Light theme with sample data](docs/panel-light.png)
 ![Dark theme with sample data](docs/panel-dark.png)
@@ -10,11 +56,11 @@ panel with reset times in your time zone, a countdown and an icon-only refresh b
 The screenshots show sample data in OpenCode Web. Desktop uses native OpenCode theme
 tokens. Web uses the colors exposed by the page and follows its light/dark setting.
 
-## Install on OpenCode 2.6.1
+## Manual setup
 
-Add the GitHub release to `plugins` in `~/.config/opencode/opencode.json`, keeping
-your other entries. Replace any previous installation of this plugin. Version 2
-works independently of `@slkiser/opencode-quota`.
+If you used Quick Install, skip this section. Otherwise, add the GitHub release
+to `plugins` in `%USERPROFILE%\.config\opencode\opencode.json`, keeping your
+other entries. Only one installation of OpenCode Quota is needed.
 
 ```json
 {
