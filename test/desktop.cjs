@@ -10,19 +10,19 @@ test("both providers toggle a fixed detail panel and the close button dismisses 
   const mod = {}
   const tasks = []
   vm.runInNewContext(fs.readFileSync(require.resolve("../gui/init.js"),"utf8"),{
-    module:mod,require:id=>id==="@opencode/ui"?ui:{defineWindow:fn=>fn},
+    module:mod,require:id=>id==="@opencode/ui"?ui:id==="./model.js"?require("../gui/model.js"):{defineWindow:fn=>fn},
     task:{spawn:fn=>tasks.push(fn())},setInterval:()=>{}
   })
   const server = {
     Connected:{Connect:()=>{}},
-    RpcAsync:async()=>({ok:true,json:{output:{snapshot:{providers:["openai","anthropic"].map(providerId=>({
+    RpcAsync:async()=>({ok:true,json:{output:{snapshot:{prefs:{language:"nl",palette:"standard"},providers:["openai","anthropic"].map(providerId=>({
       providerId,okAtMs:Date.now(),rows:[{window:"five_hour",percentRemaining:64,resetsAt:"2099-01-01T10:00:00Z"},
         {window:"week",percentRemaining:0}]
     }))}}}})
   }
   let version = 0
   mod.exports({
-    GetService:name=>name==="Server"?server:{Now:Date.now,UtcOffset:()=>3600},
+    GetService:name=>name==="Server"?server:{Now:Date.now,UtcOffset:()=>3600,Locale:()=>({tag:"nl-NL"})},
     CreateSignal:()=>({Fire:()=>version++,Version:()=>version}),
     AddSlot:s=>slots[s.at]=s
   })
@@ -50,9 +50,15 @@ test("both providers toggle a fixed detail panel and the close button dismisses 
     assert.match(JSON.stringify(open),/64%/)
     const controls=open.children[0].children[1].children
     controls[0].props.onPress()
+    assert.match(JSON.stringify(panel()),/Laatste 7 dagen/)
+    panel().children[0].children[1].children[0].props.onPress()
+    controls[1].props.onPress()
+    assert.match(JSON.stringify(panel()),/Instellingen/)
+    panel().children[0].children[1].children[0].props.onPress()
+    controls[2].props.onPress()
     await Promise.all(tasks)
     assert.ok(panel())
-    controls[1].props.onPress()
+    controls[3].props.onPress()
     assert.equal(panel(),null)
     provider.props.onPress()
     provider.props.onPress()

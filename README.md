@@ -1,42 +1,105 @@
 # OpenCode Quota
 
-Vaste balk voor OpenCode 2.6.1. OpenAI en Claude staan naast elkaar, met het
-**resterende** percentage voor vijf uur en de week. Tik voor lokale resettijden
-en handmatig vernieuwen. Groen: meer dan 25%, oranje: 11–25%, rood: 10% of minder.
-`~` markeert oude gegevens, `—` een onbekende waarde. Een verlopen aanmelding
-moet je bij de provider herstellen.
+See how much of your OpenAI and Claude subscription is left without typing a command.
+The 22 px strip stays at the bottom right. Click either provider to open a 244 × 244
+panel with reset times in your time zone, a countdown and an icon-only refresh button.
 
-## Desktop
+![Light theme with sample data](docs/panel-light.png)
+![Dark theme with sample data](docs/panel-dark.png)
 
-Voeg in `~/.config/opencode/opencode.json` beide items toe aan `plugins`:
+The screenshots show sample data in OpenCode Web. Desktop uses native OpenCode theme
+tokens. Web uses the colors exposed by the page and follows its light/dark setting.
+
+## Install on OpenCode 2.6.1
+
+Add the GitHub release to `plugins` in `~/.config/opencode/opencode.json`, keeping
+your other entries. Replace any previous installation of this plugin. Version 2
+works independently of `@slkiser/opencode-quota`.
 
 ```json
 {
-  "plugins": ["@slkiser/opencode-quota@6.3.0", "/absoluut/pad/opencode-quota"]
+  "plugins": ["github:nicolabs91/opencode-quota#v2.0.0"]
 }
 ```
 
-De eerste plugin levert de cijfers via `slkiser.opencode-quota/refresh`.
-De tweede gebruikt de experimentele `window.bottom`-slot van de desktopapp.
-Installeer beide op de eigen server van die app. De balk vraagt elke minuut
-een snapshot op; de providercontrole volgt de cache van de gegevensbron.
+For Desktop, install on the app's own server. When connecting to another server,
+install there too: the active server supplies the numbers. The terminal extension
+adds a short readout to the home and prompt footers. Web needs the adapter below.
 
-## Web
+Alternatively, clone the repository, check out a release and use the absolute path
+to its directory in `plugins`. No build step is required.
 
-De webclient laadt de desktopweergave niet automatisch. `python3 web/serve.py`
-levert op `127.0.0.1:4197` alleen de bootmodule van de lokale OpenCode-server
-op poort 4096 met `web/bar.js` toegevoegd. Routeer uitsluitend `/boot.js` via
-dezelfde HTTPS-host naar die dienst. Bijvoorbeeld met Tailscale Serve:
+## Reading the panel
+
+- **5h / 7d** show remaining percentages. The numbers come from the provider.
+  `~` marks stale values; `—` means unknown. Manual refresh respects a 10-second
+  minimum interval and provider rate limits. Normal checks are cached for five minutes.
+- **Chart** shows the last observed percentage in each of seven rolling 24-hour
+  periods, oldest first. Dim marks indicate missing days. Forecasts linearly
+  extrapolate the last 24 hours within the current reset window. They require at
+  least four readings spanning 30 minutes and two percentage points of consumption.
+  An estimate appears only if exhaustion is projected before the reset.
+- **Settings** cycles through automatic, Dutch and English, three color palettes,
+  low-quota alerts and visible providers. These settings are shared on the server.
+  At least one subscription stays visible. Alerts appear on crossing 20%, 10% or
+  5% in an open client. The plugin never selects or recommends a model.
+- **Local Qwen** is optional. Its status checks the local model list without
+  generating text. It does not measure GPU load or prove a model is loaded.
+
+## Authentication and privacy
+
+OpenAI uses OpenCode's active OAuth connection and its token resolver. Claude
+uses the local Claude CLI OAuth file (`~/.claude/.credentials.json` or
+`CLAUDE_CONFIG_DIR`). API billing keys and OS keychain-only Claude installs
+are not supported. Provider usage endpoints can change. If access is revoked,
+sign back in through the provider's CLI.
+
+Optional `~/.config/opencode-quota-v2/local.json` on the server:
+
+```json
+{ "claudeStatus": true, "qwen": true }
+```
+
+`claudeStatus` allows the official CLI at `~/.local/bin/claude` (or `claude.exe`)
+to run `--safe-mode --init-only --no-session-persistence -p` near expiry.
+This starts no conversation. `qwen` checks `http://127.0.0.1:18082/v1/models`
+using the local key file `~/.secrets/qwen_local`. Leave both disabled unless
+these local services are yours.
+
+Provider tokens stay on the server. `~/.config/opencode-quota-v2/usage.json`
+contains preferences and quota samples grouped by hashed account identifiers.
+History is collected while clients poll. Authenticated users of the same OpenCode
+server can see the active account's usage and change the shared preferences.
+
+## Optional web adapter
+
+For a local checkout, run `python3 web/serve.py` as an unprivileged user.
+It serves only the boot module from `127.0.0.1:4096` with the quota UI appended.
+Route **only** `/boot.js` to `127.0.0.1:4197` on the same HTTPS host.
+For example, with an existing Tailscale Serve route for OpenCode:
 
 ```bash
 tailscale serve --bg --set-path=/boot.js http://127.0.0.1:4197
 ```
 
-De balk gebruikt de bestaande browsersessie voor dezelfde server. De adapter
-ontvangt geen providergegevens. De koppeling gebruikt interne functies van
-de webclient; controleer deze na een upgrade. Verwijder eerst de route voordat
-je de adapter stopt:
+The adapter relies on internal web APIs and must be trusted like the web app.
+Check compatibility after OpenCode upgrades. Remove its route before stopping it:
 
 ```bash
 tailscale serve --https=443 --set-path=/boot.js off
+```
+
+## Updates and tests
+
+Pinned GitHub installs stay on the specified release. For optional automatic
+updates of a dedicated clone, verify `docs/allowed_signers` independently, copy
+it to `~/.config/opencode-quota-v2/allowed_signers`, and schedule `python3 update.py`
+as the owner during idle periods. It checks SSH-signed stable v2 release tags,
+requires a clean fast-forward and records `refs/quota/previous` before updating.
+Review changes to the adapter separately; restart its Python service when needed.
+
+Release key fingerprint: `SHA256:7kyvsFKkorrKWPBEa4zLH869T0i1QWwp7xdx7Bel8OI`.
+
+```bash
+node --test test/*.cjs test/*.mjs
 ```

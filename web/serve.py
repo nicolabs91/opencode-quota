@@ -21,7 +21,10 @@ class Boot(BaseHTTPRequestHandler):
         finally:
             upstream.close()
         try:
-            body += b"\n" + Path(__file__).with_name("bar.js").read_bytes()
+            web = Path(__file__).parent
+            model = (web.parent / "gui" / "model.js").read_bytes()
+            body += (b"\n;(()=>{const module={exports:{}};\n" + model +
+                     b"\nconst quotaUI=module.exports;\n" + (web / "bar.js").read_bytes() + b"\n})();")
         except OSError:
             pass
         self.send_response(200)
